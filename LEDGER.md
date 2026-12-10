@@ -5,8 +5,8 @@ decided nothing, and the laws each one produced. This is the evidence base the r
 here has teeth and a number here has a tier. Nothing here is re-litigated without a **new mechanism** clearing
 **every** gate.*
 
-Numbering note: entries are numbered #1.. in file order, grouped by family: A #1-#10, B #11-#31, C #32-#35,
-D #36-#39, E #40-#45, F #46-#54. No id is reserved or unassigned. Design-bug ids (B-n), audit ids (AF-n / AF2-n /
+Numbering note: entries #1-#54 are numbered in file order, grouped by family; later entries take the next free number inside their family: A #1-#10, B #11-#31, C #32-#35 and
+#55-#56, D #36-#39, E #40-#45, F #46-#54. No id is reserved or unassigned. Design-bug ids (B-n), audit ids (AF-n / AF2-n /
 AF3-n), census rows (C-1..C-5), ruling ids (R-..., Y-...) and burst numbers are the repo's own and are quoted as the
 source gives them. Status words are the source's: OPEN / RULED / CLOSED / SUPERSEDED; "Declined" is RESEARCH.md's
 word for a rejected design. Commits are the short hashes `git log --oneline` prints on main; "sha256/8" is the first 8
@@ -402,6 +402,37 @@ engine code, CI and docs, each with its fix commit.
   R-7 research burst gates the SumMap engine).
 
 ---
+
+### #55 -- Rung (E): three compilations per label do not cure the twin split *(PARTIAL, CLOSED by R-BA68)*
+- **Tried / found:** inside one child, 3 independent compilations per label, median over the copies (LiteLogLogN
+  RESEARCH 16.2's cure), at S2a@1024 blend, HEAD ac6b4cf, Yggdrasil.js e0618227, node v26.8.2. Round 1 (INTAKE
+  60830c88, probe 80170dbe): cut short at round 150 / 400 by the probe's own load guard (exit 2 = PENDING),
+  PRELIMINARY, and confounded: two labels shared each copy's module graph and the SECOND label warmed in a graph read
+  fast in 0 / 600 samples (the first ~55%, like Bench). Round 2 (R-BA67, one label per graph, probe a4b8f2d5): 400
+  rounds, 2026-11-08 06:58:56Z -> 07:08:09Z, exit 0: median-over-3 cut P(twin non-TIE, K = 5) only 6.65% -> 4.84%
+  (one re-measure 0.23%), not below R-BA57's 0.45%; the timed copies read the fast mode 400 / 400.
+- **Mechanism:** the fast / slow split lives in the warm-stage blend reading (Bench's reading), not in the code copy;
+  R-BA68: no copies-per-label Bench.mjs change; rung (E3) opened for the warm-stage lead (#56).
+- **Evidence:** .handoff/research/twin-multicomp/FINDINGS.md, multicomp.jsonl, multicomp-r2.jsonl (round 1 PRELIMINARY, round 2 REPORTED; one run each,
+  one host); SPEC-bench-adopt A43..A45. REPORTED.
+- **Law:** a probe that compares compilations gives each label its own module graph; a shared graph is a confound;
+  the round-2 probe's one-class-per-graph check (fail closed; its --share teeth case must FAIL) is its gate.
+
+### #56 -- Rung (E3): retime CURE at S2a@1024, sync UNIMODAL-NOT-BELOW; the wider claim FAILS for both *(REPORTED; wide FAILS; CLOSED by R-BA70)*
+- **Tried / found:** the cell child's warm stage under four arms, HEAD 97a544c, Yggdrasil.js e0618227, node v26.8.2. Main
+  (S2a@1024, 400 rounds, 2026-11-08, probe 25e9ec9f): optimized code lands inside the 5 blend samples (inferred, no trace)
+  (MECH-RACE: 800 / 800 default-flag children flip slow -> fast once); retime (second pass, same handle) CURE, P(twin
+  non-TIE, K = 5) 0.02%; --no-concurrent-recompilation UNIMODAL-NOT-BELOW, 1.28%. Wide (S1a@2048, S1a@100000, S2b@4096,
+  S2b@32768): 2026-11-08 VOID at round 3 (the SLOW control, a 32-iteration spin sized on S2a@1024, read TIE at S1a@2048
+  under sync flags); re-run 2026-12-10 (R-BA69, probe 7b9aa98c, spin sized per cell 256 / 1024 / 512 / 1024): sync FAILS
+  (S1a@100000 5.80% vs def 2.00%), retime FAILS (S1a@2048 4.77% vs 4.32%); at S2b@4096 both arms read ~40% above def.
+- **Mechanism:** the S2a@1024 cure is not shown to transfer: the frozen point rule FAILS both arms (n = 60 per label per
+  arm; CIs overlap def's at both failing cells), the wide cells show no F5-shaped split, and at S2b@4096 / S2b@32768 the
+  arms move the reading. No Bench.mjs change; R-BA57 (one re-measure) stays the twin cure.
+- **Evidence:** .handoff/research/twin-jit/FINDINGS.md, main.jsonl, wide.jsonl (791a6e2c), calibrate.log;
+  .handoff/PROPOSAL-twin-jit.md; SPEC-bench-adopt A45, A46. REPORTED (one run per rung, one host).
+- **Law:** a must-fail SLOW control is sized per cell and checked under every flag set on every target cell before the run
+  is frozen (a spin sized on one cell read TIE on another and voided the 2026-11-08 run); the per-cell selfcheck smoke is its gate.
 
 ## D. Closings -- questions answered "no fix" / "not a defect"
 

@@ -3,7 +3,7 @@
 // the implementation. Tests that read .handoff/ evidence (gitignored, absent in CI clones) skip when it is missing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync, cpSync, mkdirSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -145,6 +145,18 @@ for (const [name, field, fn] of MUT) {
         });
     });
 }
+// Boundary pin (s2-U1 / N3): the line is 2.21 + 1.00 = 3.21, and a peak AT the line is a crossing (A2), so a
+// trace claiming crossed 0 with peak exactly 3.21 must throw 'crossed'. Built from mkClean so no other check fires.
+test('A3 validateTrace throws naming crossed: crossed 0 with peak load1 exactly at the line (3.21)', () => {
+    const t = structuredClone(mkClean());
+    assert.equal(t.line, 3.21);
+    assert.equal(t.crossed, 0);
+    t.peak = { load1: 3.21, at: t.peak.at };
+    assert.throws(() => validateTrace(t, FAKE_RESULTS), (e) => {
+        assert.ok(e.message.startsWith('[trace] crossed: 0 but peak load1'), 'message was: ' + e.message);
+        return true;
+    });
+});
 test('A3 validateTrace: crossed 0 with a replica throws replicas; clean trace with wrong rule throws rule', () => {
     const t = structuredClone(mkClean());
     t.replicas = ['#2 8e27490'];
@@ -234,6 +246,25 @@ test('A4 readTraceFile: absent -> null; a non-object trace.json throws; an objec
         const f = join(dir, 'ok.json');
         writeFileSync(f, '{"schema":"x"}\n');
         assert.deepEqual(R.readTraceFile(f), { schema: 'x' });
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+// s2-U1 / N6: Readme main must read trace.json through readTraceFile (so a non-object file fails with its message).
+// Runs a copy of the files main needs in a temp dir; reads nothing from .handoff.
+test('A4 Readme --check reads trace.json via readTraceFile: null / [] trace.json fails with the object message', () => {
+    const dir = mkdtempSync(join(realpathSync(tmpdir()), 'ygg-readme-')); // realpath: the CLI guard compares argv[1] with the resolved module URL
+    try {
+        cpSync(ROOT + 'benchmark', dir + '/benchmark', { recursive: true });
+        mkdirSync(dir + '/test');
+        for (const f of ['Yggdrasil.js', 'README.md', 'package.json', 'test/spec-counts.mjs']) cpSync(ROOT + f, dir + '/' + f);
+        for (const body of ['null', '[]']) {
+            writeFileSync(dir + '/benchmark/trace.json', body + '\n');
+            const r = spawnSync(process.execPath, [dir + '/benchmark/Readme.mjs', '--check'], { encoding: 'utf8' });
+            assert.equal(r.status, 1, body + ': ' + r.stdout + r.stderr);
+            assert.ok(r.stderr.includes('[readme] trace.json must be an object'), body + ' stderr was: ' + r.stderr);
+        }
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

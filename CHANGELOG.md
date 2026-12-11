@@ -51,7 +51,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Benchmark tooling (repo tooling, not shipped): benchmark/Trace.mjs writes the committed benchmark/trace.json from a
   run's 60 s load trace (`node benchmark/Trace.mjs <load> <baseline> <benchPid>`); benchmark/Readme.mjs reads it and
   adds the R-BA53 trace verdict and the replication note to the provenance line (R-BA65); without trace.json the
-  section is byte-identical. test/Trace.test.mjs adds 32 tests.
+  section is byte-identical. test/Trace.test.mjs adds 37 tests.
 
 ## [0.1.1] - 2026-10-27
 

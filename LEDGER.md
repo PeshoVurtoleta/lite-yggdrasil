@@ -5,7 +5,7 @@ decided nothing, and the laws each one produced. This is the evidence base the r
 here has teeth and a number here has a tier. Nothing here is re-litigated without a **new mechanism** clearing
 **every** gate.*
 
-Numbering note: entries #1-#54 are numbered in file order, grouped by family; later entries take the next free number inside their family: A #1-#10, B #11-#31, C #32-#35 and
+Numbering note: entries #1-#54 are numbered in file order, grouped by family; later entries take the next free number inside their family: A #1-#10, B #11-#31 and #57, C #32-#35 and
 #55-#56, D #36-#39, E #40-#45, F #46-#54. No id is reserved or unassigned. Design-bug ids (B-n), audit ids (AF-n / AF2-n /
 AF3-n), census rows (C-1..C-5), ruling ids (R-..., Y-...) and burst numbers are the repo's own and are quoted as the
 source gives them. Status words are the source's: OPEN / RULED / CLOSED / SUPERSEDED; "Declined" is RESEARCH.md's
@@ -342,6 +342,23 @@ engine code, CI and docs, each with its fix commit.
 - **Mechanism:** claims relayed without a probe or a source line.
 - **Evidence:** HISTORY.md:38-41, :78-81; .handoff/archive/HISTORY-15-29.md:90-93, :190-192; .handoff/archive/HISTORY-S0-14.md:36-38. All r2 APPROVED.
 - **Law:** every claim carries a tier and a source line; behaviour claims relayed into a doc brief are probed first.
+
+### #57 -- benchmark CLI main guard is skipped through a symlinked path: exit 0, nothing checked *(OPEN)*
+- **Tried / found:** the s2 test helper (2026-12-11) spawned `benchmark/Readme.mjs --check` from a copy under
+  tmpdir() (/var -> /private/var on macOS); main() never ran and the process exited 0 with no output, so the new
+  N6 row first read red on the unmutated copy. Probe (node v26.8.2, one run, a copy of 721229b with a `null`
+  trace.json): the /private/tmp path exits 1 with the readTraceFile error; the same file via /tmp exits 0 with no
+  output, and with no arguments (usage, exit 2 expected) also exits 0; `cd` into the /tmp path plus a relative
+  `node benchmark/Readme.mjs --check` exits 1 (the working directory is the physical path).
+- **Mechanism:** the guard `process.argv[1] === fileURLToPath(import.meta.url)` compares the path as typed with
+  the module URL, which is the real path (symlinks resolved); a symlinked absolute path never matches.
+  Trace.mjs:257 and Report.mjs:708 use the same guard text, Bench.mjs:1734 the same compare via THIS_FILE (worked
+  around since a2db761, Scenarios.test.mjs:212-213). Bench.mjs probed in review (an unknown flag via /tmp: exit 0,
+  empty stderr; .handoff/evidence/s2/review-u2/reviewer/probe-r.log); Trace.mjs / Report.mjs not probed.
+- **Evidence:** .handoff/evidence/s2/symprobe/probe.sh, probe.log; Readme.mjs:266 at 721229b (sha256/8 0822bd3a).
+  The test row works around it (realpathSync(tmpdir())). DETERMINISTIC for the probe's paths; the fix is unruled.
+- **Law:** none yet (one entry, no gate; fix unruled). Candidate: a spawned CLI check asserts its output text,
+  not the exit code alone (N6 does; Trace.test.mjs A5 does not).
 
 ---
 

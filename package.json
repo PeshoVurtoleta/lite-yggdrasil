@@ -32,7 +32,10 @@
     "bench": "node benchmark/Bench.mjs",
     "bench:report": "node benchmark/Report.mjs",
     "bench:readme": "node benchmark/Readme.mjs --check",
-    "kernel-lane": "node --expose-gc --no-concurrent-recompilation --min-semi-space-size=4 --max-semi-space-size=4 benchmark/kernel-lane.mjs"
+    "kernel-lane": "node --expose-gc --no-concurrent-recompilation --min-semi-space-size=4 --max-semi-space-size=4 benchmark/kernel-lane.mjs",
+    "bytecode-budget": "node test/tools/lite-utils-run.mjs bytecode-budget.sh",
+    "inline-budget-diff": "node test/tools/lite-utils-run.mjs inlining-budget-diff.sh",
+    "import-audit": "node test/tools/lite-utils-run.mjs import-audit.sh"
   },
   "keywords": [
     "sum-tree",
@@ -56,6 +59,7 @@
     "@zakkster/lite-gc-profiler": "^1.16.0",
     "@zakkster/lite-leak": "^1.10.0",
     "@zakkster/lite-perf-gate": "^1.4.2",
+    "@zakkster/lite-utils": "1.5.0",
     "typescript": "^7.0.2"
   },
   "homepage": "https://github.com/PeshoVurtoleta/lite-yggdrasil#readme",

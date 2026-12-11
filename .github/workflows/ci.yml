@@ -1,8 +1,9 @@
 # ci.yml -- lite-yggdrasil per-push / per-PR gate (.handoff/PLAN-ci.md, burst 42; rulings Y-CI-1..4).
 # Y-CI-1 (tier): DETERMINISTIC gates only. Gated here: `npm test` (correctness, exact counts, the B/op allocation
-# lanes, the kernel-lane via test/Bench.test.mjs A5, the `git show HEAD:README.md` parity row) and
-# `npm run test:types`. NOT gated: any timing / statistical claim (RULED Y-13 "none: statistical claims are REPORTED
-# only"; a hosted runner is not a decisions/0003 G-3 host), the bench scripts; no quiet lock, no timing threshold or
+# lanes, the kernel-lane via test/Bench.test.mjs A5, the `git show HEAD:README.md` parity row),
+# `npm run test:types` and the lite-utils --self-test step (R-LU1 slot, R-LU3..R-LU5). NOT gated: any timing /
+# statistical claim (RULED Y-13 "none: statistical claims are REPORTED only"; a hosted runner is not a decisions/0003
+# G-3 host), the bench scripts; no quiet lock, no timing threshold or
 # statistical gate. npm test does carry watchdog timeouts (EditorFeed 1800 s, ScenarioFeed 540 s, Bench A5 330 s) and
 # one conditional timing assert (test/Finger.test.mjs:1095, mayHang mutants only).
 # Y-CI-2 (jobs): the standalone test:lanes / torture / kernel-lane scripts run in nightly.yml (`npm run verify`).
@@ -19,9 +20,9 @@
 # No Windows. engines ">=18" is untested in CI: the floor leg is node 22 (the devDependency tree's lite-leak and
 # lite-cleanup declare >=20); a FILLERS item asks whether to raise it.
 # Y-CI-4 (deps): no lockfile is committed (package-lock.json is gitignored), so no clean-install step and no npm
-# cache: `npm install --no-audit --no-fund` resolves the declared ^ ranges, and the deps provenance step
-# `npm ls --depth=0` (MUST exit 0) records every devDependency version this run tested. A floating ^ range can turn
-# a leg red with no repo change; that npm ls output is the evidence.
+# cache: `npm install --no-audit --no-fund` resolves the declared ^ ranges (lite-utils is exact 1.5.0, R-LU3), and
+# the deps provenance step `npm ls --depth=0` (MUST exit 0) records every devDependency version this run tested. A
+# floating ^ range can turn a leg red with no repo change; that npm ls output is the evidence.
 # fetch-depth 0: no current row reads an older commit (the only git read is test/Bench.test.mjs:485, HEAD:README.md);
 # depth 0 keeps a future row that reads an older commit from breaking on a shallow clone.
 # timeout-minutes 120 is nominal: local npm test 184 s wall / 465 s user CPU on 12 cores (node 26.8.2, 1 run,
@@ -92,5 +93,13 @@ jobs:
         run: npm test
       - name: npm run test:types
         run: npm run test:types
-      # R-LU1 slot: the lite-utils tools' --self-test rows land here after the LiteUtils release (FILLERS item);
-      # none run yet.
+      # R-LU1 slot (R-LU3..R-LU5, LiteUtils U1): the --self-test of each wired @zakkster/lite-utils 1.5.0 script,
+      # through test/tools/lite-utils-run.mjs (exact pin, fail closed); every leg, node 22 included (the self-test
+      # spawns no real node; only a real audit refuses node 22). POSIX sh only; set -e: a failing self-test fails the
+      # step.
+      - name: lite-utils self-tests (bytecode-budget, inline-budget-diff, import-audit)
+        run: |
+          set -e
+          npm run bytecode-budget -- --self-test
+          npm run inline-budget-diff -- --self-test
+          npm run import-audit -- --self-test

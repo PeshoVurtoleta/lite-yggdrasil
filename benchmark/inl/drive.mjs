@@ -4,11 +4,12 @@
  * MIT (c) Zahary Shinikchiev <shinikchiev@yahoo.com>
  *
  * Repo-only. Bench-ADOPT g2b-3a TASK 2 (.handoff/PLAN-bench-adopt-g2b3a.md; RESEARCH 12.3, the unroll
- * hypothesis; SPEC-bench-adopt BA-9: every timing REPORTED). Driver mode of
- * LiteUtils/inlining-budget-diff.sh runs `node --trace-opt --trace-turbo-inlining <driver>` (or the
- * Maglev flag) from the driver's own directory and needs exit 0:
+ * hypothesis; SPEC-bench-adopt BA-9: every timing REPORTED). Driver mode of inlining-budget-diff.sh
+ * (the exact-pinned devDependency @zakkster/lite-utils 1.5.0, R-LU3; run through test/tools/lite-utils-run.mjs)
+ * runs `node --trace-opt --trace-turbo-inlining <driver>` (or the Maglev flag) from the driver's own
+ * directory and needs exit 0:
  *
- *     inlining-budget-diff.sh --fn _locate,indexAtSum benchmark/inl/unrolled.mjs benchmark/inl/plain.mjs
+ *     npm run inline-budget-diff -- --fn _locate,indexAtSum benchmark/inl/unrolled.mjs benchmark/inl/plain.mjs
  *
  * drive(name) loads the BlockedArray variant (benchmark/rivals/variant.mjs loadVariant), builds it at
  * capacity 65537, dims 1, the class default chunkCap, fills FILL rows untimed, then runs OPS seeded

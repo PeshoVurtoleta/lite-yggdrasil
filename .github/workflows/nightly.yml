@@ -1,7 +1,8 @@
 # nightly.yml -- lite-yggdrasil daily run on node 26 and node 22 (.handoff/PLAN-ci.md, burst 42; rulings Y-CI-1..4;
 # .handoff/PLAN-ci-fix.md, burst 44: Y-CI-6a, Y-CI-8). Y-CI-2: the full `npm run verify` (npm test + test:types + the
-# standalone test:lanes, torture and kernel-lane scripts). Keep the step list in sync with ci.yml. Y-CI-3 as amended by
-# Y-CI-8: node '26' and node '22' x ubuntu-latest / macos-latest: 4 legs. check-latest resolves the newest 26.x / 22.x
+# standalone test:lanes, torture and kernel-lane scripts), then the lite-utils --self-test step (R-LU1 slot, as in
+# ci.yml). Keep the step list in sync with ci.yml. Y-CI-3 as amended by Y-CI-8: node '26' and node '22' x
+# ubuntu-latest / macos-latest: 4 legs. check-latest resolves the newest 26.x / 22.x
 # release every night; '26' is the newest STABLE major, bumped by hand to '27' once 27 ships a stable release; no
 # prerelease (alpha / nightly) node runs in CI. No Windows.
 # Y-CI-1 (tier): DETERMINISTIC gates only (correctness, exact counts, allocation / GC count lanes, torture zero-GC).
@@ -81,5 +82,13 @@ jobs:
         run: npm ls --all || echo "npm ls --all exited $? (informational only, not a gate)"
       - name: npm run verify
         run: npm run verify
-      # R-LU1 slot: the lite-utils tools' --self-test rows land here after the LiteUtils release (FILLERS item);
-      # none run yet.
+      # R-LU1 slot (R-LU3..R-LU5, LiteUtils U1): the --self-test of each wired @zakkster/lite-utils 1.5.0 script,
+      # through test/tools/lite-utils-run.mjs (exact pin, fail closed); every leg, node 22 included (the self-test
+      # spawns no real node; only a real audit refuses node 22). POSIX sh only; set -e: a failing self-test fails the
+      # step.
+      - name: lite-utils self-tests (bytecode-budget, inline-budget-diff, import-audit)
+        run: |
+          set -e
+          npm run bytecode-budget -- --self-test
+          npm run inline-budget-diff -- --self-test
+          npm run import-audit -- --self-test

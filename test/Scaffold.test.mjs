@@ -230,6 +230,9 @@ const SCAN_DIRS = [
   ['benchmark', '*.mjs', (n) => n.endsWith('.mjs')],
   ['benchmark', '*.md', (n) => n.endsWith('.md')],
   ['benchmark/rivals', '*.js|*.mjs', (n) => n.endsWith('.js') || n.endsWith('.mjs')],
+  ['test/tools', '*.mjs', (n) => n.endsWith('.mjs')],
+  ['test/fixtures', '*.js', (n) => n.endsWith('.js')],
+  ['test/fixtures/bytecode-budget', '*.mjs', (n) => n.endsWith('.mjs')],
 ];
 
 function scanDirState(rel, pattern, keep) {

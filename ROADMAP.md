@@ -185,7 +185,8 @@ AS BUILT (2026-11-05, burst 42; Y-CI-1..5): .github/workflows/ci.yml (push / PR:
 npm ls --depth=0 as deps provenance, npm test, npm run test:types; 8 legs) and .github/workflows/nightly.yml (cron +
 workflow_dispatch: the same steps with npm run verify; 4 legs). No lockfile, no npm cache, no Windows, no quiet lock,
 no bench script in CI; engines ">=18" is untested (floor leg node 22). The R-LU1 tools --self-test rows are a
-commented slot in both files.
+commented slot in both files (filled 2026-12-10 by U1: a lite-utils self-tests step on every leg; R-LU3..R-LU5, see
+the LiteUtils rulings block).
 AS BUILT (2026-11-05, burst 44; Y-CI-6a / 7a / 8): test/meter-gate.mjs gates the B/op lane and must-fail control rows
 of the 4 alloc children (EditorFeed A5, Rivals child, ScenarioFeed A3, Scenarios A3) on node >= 24 and prints them as
 REPORTED on node < 24 (gc major 0, retention, coverage and count rows gated everywhere); EditorFeed A5 runs 3 lane
@@ -631,12 +632,14 @@ Planner notes for Bench-ADOPT (2026-10-28, not ruled; RESEARCH 11.6):
 - Rival draft (2026-10-31, RESEARCH 12.3): researchNotes/BlockedArray.md (repo-local, not committed), 0
   mismatches against the Oracle over 500,083 fuzzed ops. Before it is the rival (in benchmark/, section 4.1):
   add a cursor (seekIndex / seekSum / next) for S1 (DONE, 3c6ef73; RESEARCH 12.3); report space beside time (at most 4 x C + (2 x views + 5) x chunkCap element slots plus a directory per view); gate its B/op lanes like the engine's (DONE, bd7faf3; R-BA14); A/B its 4 x unrolled loops against plain
-  ones (LiteUtils/inlining-budget-diff.sh driver mode + a timed run); interleaved runs under the quiet lock
+  ones (`npm run inline-budget-diff`, driver mode, + a timed run); interleaved runs under the quiet lock
   with the LiteO1 benchmark harness; sweep chunkCap and leafSize; add a net-growth edit phase (its edit cells almost never split or merge).
-- Inlining gate for every member that edits a hot function: LiteUtils/inlining-budget-diff.sh, driver mode,
-  frozen before build vs the live file, both tiers; STATISTICAL, run under the quiet lock, never in npm test.
+- Inlining gate for every member that edits a hot function: `npm run inline-budget-diff` (lite-utils 1.5.0 through
+  test/tools/lite-utils-run.mjs), driver mode, frozen before build vs the live file, both tiers; STATISTICAL, run
+  under the quiet lock, never in npm test.
 - LiteUtils tools -- RULED (maintainer 2026-11-04; option text quoted verbatim; LiteUtils is private 0.0.0,
-  so a tool arrives as a copy, never a dependency):
+  so a tool arrives as a copy, never a dependency; premise superseded 2026-12-10 by R-LU3: lite-utils 1.5.0 is on npm,
+  an exact devDependency):
   R-LU1 "bb + ibd now, dd later (Recommended)": "Copy bytecode-budget.sh and inlining-budget-diff.sh into
   test/tools/, byte-identical to the LiteUtils root copy at a named commit + sha256/8, never imported (as in
   LiteLogLogN and LiteSignal). bytecode-budget becomes a DETERMINISTIC npm-test gate: --max per hot function,
@@ -648,6 +651,31 @@ Planner notes for Bench-ADOPT (2026-10-28, not ruled; RESEARCH 11.6):
   functions with keys >= 2^31 (the RESEARCH 16.1 compare-form finding). A `>>> 0` compare variant is the
   must-fail control and must read DIFF. The gate is STATISTICAL, run once per release under the quiet lock,
   never in npm test."
+- LiteUtils integration -- RULED (maintainer 2026-12-10, dispatcher chat; R-LU6 2026-12-10, AskUserQuestion in the U1
+  burst; option text quoted verbatim):
+  R-LU3 "devDep, exact 1.5.0 (Recommended)": "@zakkster/lite-utils becomes a devDependency pinned EXACT at
+    1.5.0 (no caret), test tooling only, never shipped or imported by Yggdrasil.js. A DETERMINISTIC pin test (LiteSignal
+    test/138 shape, without the lockfile row since package-lock.json is gitignored) checks the exact dev-only pin, the
+    installed name + version, and the sha256 + byte length of every script used. This supersedes R-LU1's 'copy into
+    test/tools/' clause; R-LU1's tool choice and tiers stand."
+  R-LU4 "lite-utils-run.mjs (Recommended)": "test/tools/lite-utils-run.mjs modeled on LiteArena's: it locates
+    <root>/node_modules/@zakkster/lite-utils only (no resolution, no walk-up), checks the package name and the EXACT
+    pinned version, runs `bash <script> ARGS`, and exits 2 with VERDICT NO-VERDICT on any unverified state; npm scripts
+    (bytecode-budget, inline-budget-diff, ...) go through it. suite-run.sh is not adopted in this unit."
+  R-LU5 "bb gate + ibd + import-audit (Recommended)": "U1 = the pin test, the runner, a DETERMINISTIC hot-body
+    bytecode gate (LiteSignal test/118 shape: every Yggdrasil.js function in an 'Inlining X into Y' census line plus the
+    public hot entries stays <= --max-inlined-bytecode-size on node v26.8.2, RED on a frozen fixture build),
+    inlining-budget-diff self-test + fail-closed rows (real runs STATISTICAL, quiet lock), an import-audit
+    sideEffects:false row, and the CI R-LU1 slot rows. deopt-diff stays R-LU2 (SumMap, later). code-size-diff /
+    shape-diff / ic-diff are research probes only; allocation-diff and alloc-per-op are declined as gates (torture-meter
+    B/op is finer)."
+  R-LU6 "Hosts PIN + REPORTED (Recommended)": "A public hot entry over 460 B on v26.8.2 at 98cd9ed that is never the
+    inlinee X of a census line gets an exact-length PIN row on v26.8.2 and a REPORTED line elsewhere, not a <= 460 gate;
+    every census inlinee and every public hot entry <= 460 is gated."
+  AS BUILT (2026-12-10, U1): devDependency "@zakkster/lite-utils": "1.5.0" (exact, not shipped; files[] unchanged);
+  test/tools/lite-utils.mjs + lite-utils-run.mjs; npm scripts bytecode-budget, inline-budget-diff, import-audit; tests
+  LiteUtilsPin / LiteUtilsRun / LiteUtilsSelfTest / HotBodyBudget (DETERMINISTIC; the hot-body gate is pinned on node
+  v26.8.2 and RED on test/fixtures/Yggdrasil-92e67fa0.js); a "lite-utils self-tests" step on every CI leg.
 - Competent rivals -- RULED (unlike the notes above, which are not ruled): maintainer 2026-10-31, RESEARCH 14;
   option text quoted verbatim:
   R-BA9 "Mode in FenwickRebuild.js (Recommended)": "The bit-straddle suffix rebuild is added as a 'suffix' mode of

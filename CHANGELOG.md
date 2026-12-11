@@ -14,12 +14,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - GitHub Actions CI: .github/workflows/ci.yml runs npm test and npm run test:types on every push and pull request
   (node 22, 24 and 26 on ubuntu-latest and macos-latest, plus node 26.8.2 on each OS), and
   .github/workflows/nightly.yml runs the full npm run verify every night (node 26 and 22 on both OSes; 26 resolves to
-  the newest 26.x release). Both install the declared devDependency ranges with npm install (no lockfile, no cache)
-  and record the versions they tested with npm ls --depth=0. Deterministic gates only; no timing or statistical claim
-  is gated in CI. Neither workflow had run on GitHub when it was committed.
+  the newest 26.x release). Both install the declared devDependency ranges with npm install (lite-utils pinned exact at
+  1.5.0; no lockfile, no cache) and record the versions they tested with npm ls --depth=0. Deterministic gates only; no
+  timing or statistical claim is gated in CI. Neither workflow had run on GitHub when it was committed.
 - CI on node 22: the allocation-meter lane rows and must-fail control rows of the four alloc-child tests are printed
   as REPORTED instead of asserted on node < 24 (the meter is uncalibrated there); node 24 and later assert every row
   unchanged. EditorFeed's A5 lanes run in one child per BlockedArray variant.
+- LiteUtils integration (dev tooling, not shipped; files[] unchanged): devDependency "@zakkster/lite-utils" pinned exact
+  at 1.5.0; test/tools/lite-utils-run.mjs finds it only at <root>/node_modules/@zakkster/lite-utils, checks name and
+  exact version, runs its bash scripts and exits 2 with VERDICT NO-VERDICT on any unverified state (npm scripts
+  bytecode-budget, inline-budget-diff, import-audit go through it). Four DETERMINISTIC test files: LiteUtilsPin (exact
+  dev-only pin, installed name + version, sha256 + byte length of the three wired scripts), LiteUtilsRun (runner
+  fail-closed rows), LiteUtilsSelfTest (the three tools' --self-test through the runner, inlining-budget-diff
+  fail-closed rows, import-audit CLEAN on Yggdrasil.js), HotBodyBudget (every census inlinee, the Yggdrasil.js
+  function X of an "Inlining X into Y" line, stays <= 460 B bytecode, pinned on node v26.8.2, RED on the historical
+  build test/fixtures/Yggdrasil-92e67fa0.js; the five public hot entries over 460 B that are never an inlinee --
+  seekIndex, seekSum, insertAt, removeAt, setMeasure -- get exact-length PIN rows instead of a <= 460 row). Real
+  inlining-budget-diff runs stay STATISTICAL (quiet lock), never in npm test. ci.yml and nightly.yml run a
+  "lite-utils self-tests" step on every leg.
 - Benchmark tooling (repo tooling, not shipped): a twin A/A control that reads non-TIE on the crossover phase at a
   (scenario, n) now re-measures that whole group once (K fresh interleaved passes, after the K passes and before the
   drift sentinel) and the re-measure replaces the group's cells; the run is CONCLUSIVE only if every re-measured twin
